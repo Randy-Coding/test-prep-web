@@ -53,4 +53,104 @@ questions = {
         'source': '10. Files and IO.pptx slides 11, 14; io_lab/116842167_assignment.c, read_byte and READ_BLOCK count checks.',
     },
     },
+    "Networking": {
+        '*Networking: A host obtains an IP address automatically when joining a network. Which protocol supplies it?': {
+            'options': ['DHCP', 'TCP', 'ARP', 'HTTP', 'UDP'], 'answer': 'DHCP',
+            'explanation': 'DHCP assigns an IP address automatically (11. Networking.pptx slide 15).',
+            'source': '11. Networking.pptx slide 15; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: Which identifier does the data-link layer use for the source and destination of a local frame?': {
+            'options': ['Port number', 'MAC address', 'IP address', 'Sequence number', 'Subnet mask'], 'answer': 'MAC address',
+            'explanation': 'MAC addresses identify a frame’s source and destination on slide 7.',
+            'source': '11. Networking.pptx slide 7; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: A gateway substitutes its public address for the private source address of an outgoing packet. Which mechanism is this?': {
+            'options': ['Encapsulation', 'DHCP', 'NAT', 'ARP', 'Flow control'], 'answer': 'NAT',
+            'explanation': 'Source NAT changes the address used to send a local request to a public server (11. Networking.pptx slides 26–28).',
+            'source': '11. Networking.pptx slides 26–28; transcripts/dec3_final.txt, closing networking discussion (priority star).'},
+        '*Networking: A service acts as a server to a client and as a client to an origin server. What is it?': {
+            'options': ['Gateway', 'Proxy', 'Port', 'Subnet', 'Socket'], 'answer': 'Proxy',
+            'explanation': 'A proxy is the intermediary described on slide 30.',
+            'source': '11. Networking.pptx slide 30; transcripts/dec3_final.txt, closing networking discussion (priority star).'},
+        '*Networking: Each network layer adds its own header and treats the upper-layer packet as payload. What is this called?': {
+            'options': ['Forwarding', 'Encapsulation', 'Acknowledgment', 'Translation', 'Retransmission'], 'answer': 'Encapsulation',
+            'explanation': 'Slide 12 defines this layering of headers as encapsulation.',
+            'source': '11. Networking.pptx slide 12; transcripts/dec3_final.txt, closing networking discussion (priority star).'},
+        '*Networking: Which transport protocol supplies reliable, in-order delivery using sequence numbers and acknowledgments?': {
+            'options': ['UDP', 'IP', 'TCP', 'DHCP', 'HTTP'], 'answer': 'TCP',
+            'explanation': 'TCP provides reliable ordered delivery with sequence numbers and ACKs (slide 36).',
+            'source': '11. Networking.pptx slide 36; transcripts/dec3_final.txt, TCP/UDP discussion (priority star).'},
+        '*Networking: An application favors timely live audio over retransmitting every lost packet. Which transport protocol fits that choice?': {
+            'options': ['TCP', 'UDP', 'HTTP', 'ARP', 'DHCP'], 'answer': 'UDP',
+            'explanation': 'Slide 49 offers UDP for speed-sensitive uses such as VoIP and live streams.',
+            'source': '11. Networking.pptx slide 49; transcripts/dec3_final.txt, TCP/UDP selection discussion (priority star).'},
+        '*Networking: What does the TCP three-way handshake establish?': {
+            'options': ['A new IP address', 'A TCP communication session', 'A MAC address', 'A DNS hierarchy', 'A subnet mask'], 'answer': 'A TCP communication session',
+            'explanation': 'TCP initiates a communication session with the handshake (slide 39).',
+            'source': '11. Networking.pptx slides 39, 59; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: A TCP segment receives no acknowledgment. What does TCP do to provide reliable delivery?': {
+            'options': ['Change the IP address', 'Retransmit the segment', 'Switch to UDP', 'Discard the connection', 'Remove its header'], 'answer': 'Retransmit the segment',
+            'explanation': 'The sender retransmits an unacknowledged segment (slide 38).',
+            'source': '11. Networking.pptx slide 38; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: A TCP congestion window starts at 8 units. One loss-free round adds 1 unit, then a loss halves it. What is the resulting window?': {
+            'options': ['4 units', '4.5 units', '8 units', '9 units', '18 units'], 'answer': '4.5 units',
+            'explanation': 'Additive increase yields 9; multiplicative decrease halves 9 to 4.5 (slide 44).',
+            'source': '11. Networking.pptx slides 44–46; transcripts/dec3_final.txt, flow-control example (priority star).'},
+        '*Networking: A packet contains 1,024 payload bytes and eight 40-byte headers. How many bytes are transmitted?': {
+            'options': ['1,064', '1,280', '1,344', '1,600', '8,192'], 'answer': '1,344',
+            'explanation': 'Header overhead is 8 × 40 = 320 bytes, giving 1,344 total (slides 47–48).',
+            'source': '11. Networking.pptx slides 47–48; transcripts/dec3_final.txt, protocol-overhead example (priority star).'},
+        '*Networking: The receiver advertises a window of zero. What should the sender do?': {
+            'options': ['Send the next full window', 'Pause data transmission', 'Switch to UDP', 'Increase the window', 'Close its listening socket'], 'answer': 'Pause data transmission',
+            'explanation': 'The advertised window communicates the receiver’s request to stop sending (slide 42).',
+            'source': '11. Networking.pptx slide 42; transcripts/dec3_final.txt, flow-control discussion (priority star).'},
+        '*Networking: A server needs to associate its socket with a local address. Which call does that?': {
+            'options': ['accept', 'listen', 'bind', 'connect', 'socket'], 'answer': 'bind',
+            'explanation': 'bind associates the server socket address with its descriptor (slide 60).',
+            'source': '11. Networking.pptx slide 60; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: Which call converts a server socket into a socket for incoming connection requests?': {
+            'options': ['socket', 'bind', 'listen', 'accept', 'connect'], 'answer': 'listen',
+            'explanation': 'listen converts an active descriptor to a listening descriptor (slide 61).',
+            'source': '11. Networking.pptx slide 61; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: A server wants a new connected descriptor for a waiting client. Which call returns it?': {
+            'options': ['bind', 'socket', 'listen', 'accept', 'connect'], 'answer': 'accept',
+            'explanation': 'accept waits for a request and returns a connected descriptor (slide 62).',
+            'source': '11. Networking.pptx slides 62, 65; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '*Networking: Which call does a client use to establish a connection to a server address?': {
+            'options': ['listen', 'accept', 'connect', 'bind', 'close'], 'answer': 'connect',
+            'explanation': 'connect attempts a client connection to the supplied server address (slide 63).',
+            'source': '11. Networking.pptx slide 63; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        'Networking: Which IP version has 128-bit addresses?': {
+            'options': ['IPv4', 'IPv6', 'TCP', 'UDP', 'ARP'], 'answer': 'IPv6',
+            'explanation': 'The IPv4/IPv6 comparison gives IPv6 128-bit addresses (slide 34).',
+            'source': '11. Networking.pptx slides 32–34.'},
+        '*Networking: What high-level role does HTTP play?': {
+            'options': ['Application protocol for web traffic', 'Transport protocol for ordered bytes', 'Protocol for automatic IP assignment', 'Link-layer hardware address', 'IP address translation'], 'answer': 'Application protocol for web traffic',
+            'explanation': 'The course identifies HTTP as a web application service on TCP port 80 (slide 36); the transcript limits it to high-level recognition.',
+            'source': '11. Networking.pptx slide 36; transcripts/dec3_final.txt, HTTP recognition discussion (priority star).'},
+    },
+    "Parity and error correction": {
+        '*Parity and error correction: Does 11010101 pass an even-parity check?': {
+            'options': ['Yes, it has four 1 bits', 'Yes, it has five 1 bits', 'No, it has four 1 bits', 'No, it has five 1 bits', 'No, it has six 1 bits'], 'answer': 'No, it has five 1 bits',
+            'explanation': '11010101 contains five 1 bits, an odd count (slide 8).',
+            'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, eight-bit even-parity example (priority star).'},
+        '*Parity and error correction: What parity bit makes 0110100X have even parity?': {
+            'options': ['0', '1', 'Either bit', 'Two bits are needed', 'No bit works'], 'answer': '1',
+            'explanation': 'The seven data bits contain three 1s, so X = 1 makes the count four (slide 8).',
+            'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, missing parity-bit discussion (priority star).'},
+        '*Parity and error correction: What parity bit makes 1011010X have odd parity?': {
+            'options': ['0', '1', 'Either bit', 'Two bits are needed', 'No bit works'], 'answer': '1',
+            'explanation': 'The seven data bits contain four 1s, so X = 1 makes the count odd (slide 8).',
+            'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, seven-bit odd-parity example (priority star).'},
+        '*Parity and error correction: Which statement about one-dimensional even parity is true?': {
+            'options': ['It detects any odd number of flipped bits', 'It corrects any single flipped bit', 'It detects every two-bit error', 'It locates each flipped bit', 'It adds one bit per data bit'], 'answer': 'It detects any odd number of flipped bits',
+            'explanation': 'An odd number of flips changes the parity; an even number preserves it. A single parity bit cannot locate the error (slide 8).',
+            'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, qualitative comparison discussion (priority star).'},
+        '*Parity and error correction: With even parity on every row and column, one data bit flips. What identifies its position?': {
+            'options': ['The failing row only', 'The failing column only', 'The failing row and column intersection', 'The packet length', 'The first data bit'], 'answer': 'The failing row and column intersection',
+            'explanation': 'The row and column checks locate a single flipped data bit at their intersection (slide 9).',
+            'source': '11. Networking.pptx slide 9; transcripts/dec3_final.txt, two-dimensional parity comparison (priority star).'},
+        '*Parity and error correction: Which statement about checksums and CRCs is true?': {
+            'options': ['They detect corruption using extra check data', 'They reconstruct every damaged packet', 'They make parity bits unnecessary in every protocol', 'They identify every flipped bit position', 'They require no transmitted overhead'], 'answer': 'They detect corruption using extra check data',
+            'explanation': 'Slide 10 describes checksums and CRCs as added checks for data corruption; their check data adds overhead.',
+            'source': '11. Networking.pptx slide 10; transcripts/dec3_final.txt, qualitative checksums/CRC discussion (priority star).'},
+    },
 }
