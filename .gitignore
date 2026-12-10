@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 dist/
+320/
 .vercel/
 CACHE_HW*/
 MP3_HW*/
