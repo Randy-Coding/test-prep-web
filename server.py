@@ -31,6 +31,8 @@ def image_path(name):
         ASSET_ROOT / "midterm-2" / name,
         ROOT / "midterm-1" / name,
         ROOT / "midterm-2" / name,
+        ROOT / "midterm-1-images" / name,
+        ROOT / "midterm-2-images" / name,
     )
     return next((path for path in candidates if path.is_file()), candidates[-1])
 
