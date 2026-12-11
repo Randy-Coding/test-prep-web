@@ -22,11 +22,6 @@ questions = {
         'explanation': 'The first read leaves the shared offset at 1. Seeking through b moves it to 4, where the next read gets e.',
         'source': 'io_lab/116842167_assignment.c, fd1/fd2 alias, seek_by, and reads in run_stages; transcripts/dec3_final.txt, File I.O. Lab 3 discussion.',
     },
-    'File I/O: input.txt contains "abcdefgh". What is the final value of c?\n```c\nint a = open("input.txt", O_RDONLY);\nint b = dup2(a, 10);\nchar c, skipped[3];\nread(a, &c, 1);\nread(b, skipped, 3);\nread(a, &c, 1);\n```': {
-        'answer': 'e.',
-        'explanation': 'The block read consumes bcd through the shared position. The final read takes e.',
-        'source': 'io_lab/116842167_assignment.c, run_stages block read into skipped; 10. Files and IO.pptx slide 11; transcripts/dec3_final.txt, File I.O. Lab 3 discussion.',
-    },
     'File I/O: What are c and the final contents of out.txt?\n```c\nint fd = open("out.txt", O_RDWR | O_CREAT | O_TRUNC, 0644);\nchar c;\nwrite(fd, "AB", 2);\nlseek(fd, -1, SEEK_CUR);\nread(fd, &c, 1);\n```': {
         'answer': 'c = B; out.txt contains AB.',
         'explanation': 'Writing AB leaves the offset at 2. Seeking back one points to B. Reading does not alter the file.',
@@ -47,8 +42,8 @@ questions = {
         'explanation': 'The first read returns the three available bytes. The second read starts at EOF. This tests the lab’s required read counts; the Dec 3 transcript does not name short reads.',
         'source': '10. Files and IO.pptx slides 11, 14; io_lab/116842167_assignment.c, read_byte and READ_BLOCK count checks.',
     },
-    'File I/O: a.txt contains "abc" and b.txt contains "XYZ". What are x and y?\n```c\nint a = open("a.txt", O_RDONLY);\nint b = open("b.txt", O_RDONLY);\nchar x, y;\ndup2(a, b);\nread(b, &x, 1);\nread(a, &y, 1);\n```': {
-        'answer': 'x = a; y = b.',
+    'File I/O: a.txt contains "abc" and b.txt contains "XYZ". After dup2(a, b), which file do descriptors a and b refer to, and what are x and y?\n```c\nint a = open("a.txt", O_RDONLY);\nint b = open("b.txt", O_RDONLY);\nchar x, y;\ndup2(a, b);\nread(b, &x, 1);\nread(a, &y, 1);\n```': {
+        'answer': 'Both descriptors refer to a.txt; x = a and y = b.',
         'explanation': 'dup2 replaces b’s descriptor-table entry with a’s. Both descriptors then share the a.txt open-file entry and offset. The former b.txt entry is no longer reached through b (10. Files and IO.pptx slides 19–20). The code changes Lab 3’s dup2 target from unused descriptor 10 to an occupied descriptor.',
         'source': '10. Files and IO.pptx slides 19–20; io_lab/116842167_assignment.c, main fd2 = dup2(fd1, 10).',
     },
@@ -101,9 +96,9 @@ questions = {
             'answer': '3',
             'explanation': 'Each worker receives the same address, so a worker that reads after the loop sees i = 3. The question concerns one such worker (12.1 Thread Sync.pptx slides 46–48).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slides 46–48\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “they all just pass data back and forth in slightly different ways.”',
             'source': '12.1 Thread Sync.pptx slides 46–48; planning-resources/topics/threads_topic.txt, transcript note on loop-variable arguments (priority star).'},
-        '⭐ Threads: Which value does the worker print after main joins it?\n```c\nvoid *work(void *p) { printf("%d\\n", *(int *)p); free(p); return NULL; }\nint main(void) {\n    pthread_t t;\n    int *p = malloc(sizeof *p);\n    *p = 4;\n    pthread_create(&t, NULL, work, p);\n    pthread_join(t, NULL);\n}\n```': {
-            'answer': '4',
-            'explanation': 'The worker reads its separately allocated argument before freeing it (12.1 Thread Sync.pptx slide 50).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 50\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “they all just pass data back and forth in slightly different ways.”',
+        '⭐ Threads: Is this argument safe to use after `pthread_create` returns? Why or why not?\n```c\nvoid *work(void *p) { printf("%d\\n", *(int *)p); free(p); return NULL; }\nint main(void) {\n    pthread_t t;\n    int *p = malloc(sizeof *p);\n    *p = 4;\n    pthread_create(&t, NULL, work, p);\n    pthread_join(t, NULL);\n}\n```': {
+            'answer': 'Yes. The allocated int remains valid until the worker reads and frees it.',
+            'explanation': 'The worker receives a pointer to a separately allocated object. Returning from pthread_create does not end that object’s lifetime; the worker reads 4 before freeing it (12.1 Thread Sync.pptx slide 50).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 50\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “they all just pass data back and forth in slightly different ways.”',
             'source': '12.1 Thread Sync.pptx slide 50; planning-resources/topics/threads_topic.txt, transcript note on separately allocated arguments (priority star).'},
         '⭐ Threads: Which data is shared by both workers?\n```c\nint total = 0;\nvoid *work(void *p) {\n    int local = *(int *)p;\n    total += local;\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b; int n = 2;\n    pthread_create(&a, NULL, work, &n);\n    pthread_create(&b, NULL, work, &n);\n    pthread_join(a, NULL); pthread_join(b, NULL);\n}\n```': {
             'answer': 'total and n',
@@ -115,7 +110,7 @@ questions = {
             'source': '12.1 Thread Sync.pptx slides 9–14; planning-resources/topics/threads_topic.txt, transcript note on interleavings (priority star).'},
         '⭐ Threads: A worker must update cnt without losing increments. Which code belongs around cnt++?\n```c\nsem_t mutex; /* initialized to 1 */\nvoid *work(void *p) {\n    /* insert code here */\n    return NULL;\n}\n```': {
             'answer': 'P(&mutex); cnt++; V(&mutex);',
-            'explanation': 'The binary semaphore must be acquired before and released after the shared update (12.1 Thread Sync.pptx slide 20).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 20\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “identify some race conditions”',
+            'explanation': 'The binary semaphore must be acquired before and released after the shared update (12.1 Thread Sync.pptx slide 20).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 20\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “I wrote code that really could use a semaphore, but I didn\'t put a semaphore in.”',
             'source': '12.1 Thread Sync.pptx slide 20; planning-resources/topics/threads_topic.txt, transcript note on omitted semaphore (priority star).'},
         '⭐ Threads: With mutex initially 1 and cnt initially 0, what does this code allow for two workers?\n```c\nvoid *work(void *p) {\n    P(&mutex);\n    cnt++;\n    V(&mutex);\n    return NULL;\n}\n/* main creates two workers, joins both, then prints cnt */\n```': {
             'answer': '2',
@@ -145,10 +140,6 @@ questions = {
             'answer': 'Once',
             'explanation': 'pthread_once calls the initializer once across workers (12.1 Thread Sync.pptx slides 36–37).',
             'source': '12.1 Thread Sync.pptx slides 36–37.'},
-        'Threads: Which thread closes connfd in this server?\n```c\nvoid *worker(void *p) {\n    int connfd = *(int *)p;\n    free(p);\n    echo(connfd);\n    close(connfd);\n    return NULL;\n}\n/* main allocates an int, stores Accept result, and passes it to worker */\n```': {
-            'answer': 'The worker',
-            'explanation': 'The worker takes ownership of the passed connection descriptor and closes it after echo (12. Threads.pptx slides 27–28).',
-            'source': '12. Threads.pptx slides 27–28.'},
         'Threads: After the worker is detached, what does main need to do to reclaim its thread resources?\n```c\nvoid *worker(void *p) {\n    pthread_detach(pthread_self());\n    return NULL;\n}\n```': {
             'answer': 'Nothing; it is detached',
             'explanation': 'A detached thread releases its resources when it terminates (12. Threads.pptx slides 26, 28).',
@@ -181,9 +172,9 @@ questions = {
             'answer': 'slots = 1, items = 1',
             'explanation': 'Insertion consumes one available slot and announces one available item (12.1 Thread Sync.pptx slides 27–28).',
             'source': '12.1 Thread Sync.pptx slides 27–28.'},
-        'Threads: When does this reader release w?\n```c\nP(&mutex);\nreadcnt--;\nif (readcnt == 0) V(&w);\nV(&mutex);\n```': {
-            'answer': 'When the last reader leaves',
-            'explanation': 'Only the transition to zero readers posts w, permitting a waiting writer to enter (12.1 Thread Sync.pptx slide 32).',
+        'Threads: Two readers are active, so readcnt is 2, and a writer is waiting on w. After each reader runs this exit code, when can the writer proceed, and why?\n```c\nP(&mutex);\nreadcnt--;\nif (readcnt == 0) V(&w);\nV(&mutex);\n```': {
+            'answer': 'After the second reader exits',
+            'explanation': 'The first reader leaves readcnt at 1 and does not release w. The second brings readcnt to 0 and calls V(&w), allowing the waiting writer to proceed (12.1 Thread Sync.pptx slide 32).',
             'source': '12.1 Thread Sync.pptx slide 32.'},
         '⭐ Threads: Give one possible printout. Each putchar call prints one character.\n```c\nvoid *a(void *p) { putchar(\'A\'); putchar(\'B\'); return NULL; }\nvoid *b(void *p) { putchar(\'1\'); putchar(\'2\'); return NULL; }\n/* main creates both workers and joins both */\n```': {
             'answer': 'A1B2',
@@ -287,10 +278,22 @@ questions = {
             'answer': 'Private IP address',
             'explanation': 'Slide 25 says separate organizations can reuse private ranges because those addresses are not accessible over the Internet.',
             'source': '11. Networking.pptx slide 25.'},
-        'Networking: Which IP version uses 128-bit addresses, and how many address bits does IPv4 use?': {
-            'answer': 'IPv6; IPv4 uses 32 bits.',
-            'explanation': 'IPv4 uses 32-bit addresses and IPv6 uses 128-bit addresses (11. Networking.pptx slide 34).',
-            'source': '11. Networking.pptx slides 14, 32–34.'},
+        'Networking: How many bits are in an IPv4 address, and how many distinct addresses can those bits represent?': {
+            'answer': '32 bits and 2^32, or 4,294,967,296, distinct addresses.',
+            'explanation': 'Each of the four IPv4 address fields contains eight bits, giving 32 bits total. Those bits have 2^32 possible combinations (11. Networking.pptx slide 14).',
+            'source': '11. Networking.pptx slide 14; transcripts/files - networking 27 mins (transcribed on 09-Dec-2026 21-51-11).txt, IPv4 address limit.'},
+        'Networking: Which of 203.0.113.17, 203.0.113.300, and 203:0:113:17 is a valid IPv4 dotted-decimal address? Explain why.': {
+            'answer': '203.0.113.17. It has four decimal fields separated by dots, and each field is between 0 and 255.',
+            'explanation': 'An IPv4 dotted-decimal address has four one-byte decimal fields. 300 exceeds one byte, and colons are not dotted-decimal separators (11. Networking.pptx slide 14).',
+            'source': '11. Networking.pptx slide 14; transcripts/files - networking 27 mins (transcribed on 09-Dec-2026 21-51-11).txt, IPv4 dotted-decimal explanation.'},
+        'Networking: One router handles both IPv4 and IPv6 traffic. Another carries an IPv6 packet across an IPv4-only network. Name and explain the two approaches.': {
+            'answer': 'The first router uses dual stack: it supports both IPv4 and IPv6. The second uses tunneling: it wraps the IPv6 packet in an IPv4 packet for passage across the IPv4 network, then removes the outer packet at the far end.',
+            'explanation': 'Dual stack lets a router communicate using either IP version. Tunneling carries traffic for one version through a network using the other (11. Networking.pptx slide 33).',
+            'source': '11. Networking.pptx slide 33; transcripts/files - networking 27 mins (transcribed on 09-Dec-2026 21-51-11).txt, IPv4/IPv6 tunneling explanation.'},
+        '⭐ Networking: A network trace shows six labeled events. Identify the protocol or identifier in each event and give one clue that distinguishes it. A: A new laptop requests network configuration and receives an address. B: A packet destination has four decimal fields separated by dots. C: A second packet destination is written as colon-separated hexadecimal groups. D: A frame identifies the sender on the local link. E: A transfer uses acknowledgments and retransmission to preserve ordered delivery. F: A live voice stream sends packets without waiting to recover every loss.': {
+            'answer': 'A: DHCP; B: IPv4; C: IPv6; D: MAC address; E: TCP; F: UDP.',
+            'explanation': 'DHCP assigns addresses automatically. IPv4 uses dotted-decimal addresses, while IPv6 uses colon-separated hexadecimal addresses. MAC addresses identify endpoints on a local link. TCP provides ordered, reliable delivery; UDP permits delivery without that guarantee, which can suit time-sensitive streams.\n\nJustification:\nSlides: 11. Networking.pptx slides 7, 14–15, 32–34, 36, 49\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “I\'m gonna describe a protocol or a problem or a solution, and you\'re gonna need to know is that IPv4, IPv6, TCP, UDP, MAC, DHCP, that kind of stuff.”',
+            'source': '11. Networking.pptx slides 7, 14–15, 32–34, 36, 49; transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt, named protocol-identification exam guidance (priority star).'},
         'Networking: A program uses getaddrinfo with a host name. What high-level task does that call perform?': {
             'answer': 'Look up address information for the host',
             'explanation': 'Slide 67 identifies getaddrinfo as a DNS lookup that returns address information; no DNS internals are required.',
@@ -305,12 +308,13 @@ questions = {
             'answer': '1',
             'explanation': 'The seven data bits contain three 1s, so X = 1 makes the count four (slide 8).\n\nJustification:\nSlides: 11. Networking.pptx slide 8\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “If I give you a seven bit number and tell you I want it to pass an even parity check, can you give me the eight bit value?”',
             'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, missing parity-bit discussion (priority star).'},
-        '⭐ Parity and error correction: What parity bit makes 1011010X have odd parity?': {
+        '⭐ Parity and error correction: A sender has the seven-bit data value `0x35`. What bit must it append to make an odd-parity byte?': {
             'answer': '1',
-            'explanation': 'The seven data bits contain four 1s, so X = 1 makes the count odd (slide 8).\n\nJustification:\nSlides: 11. Networking.pptx slide 8\nStar: transcripts/dec3_final.txt: “What should the 8-bit be to pass an odd parity check?”',
-            'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, seven-bit odd-parity example (priority star).'},
+            'explanation': 'The seven-bit value 0x35 is 0110101, which contains four 1 bits. Appending 1 makes the total odd.\n\nJustification:\nSlides: 11. Networking.pptx slide 8\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “maybe you have a two digit hex number”\nStar: transcripts/dec3_final.txt: “What should the 8-bit be to pass an odd parity check?”',
+            'source': '11. Networking.pptx slide 8; transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt, hexadecimal parity example; transcripts/dec3_final.txt, odd-parity example (priority star).'},
         '⭐ Parity and error correction: Which statement about one-dimensional even parity and flipped bits is true?': {
-            'options': ['It detects any odd number of flipped bits', 'It detects an even number of flipped bits', 'It locates a single flipped bit', 'It corrects a single flipped bit', 'It detects errors without an added bit'], 'answer': 'It detects any odd number of flipped bits',
+            'choices': {'A': 'It detects any odd number of flipped bits', 'B': 'It detects an even number of flipped bits', 'C': 'It locates a single flipped bit', 'D': 'It corrects a single flipped bit'},
+            'correct_answer': 'A',
             'explanation': 'An odd number of flips changes the parity; two flips preserve it. A single parity bit cannot locate the error (11. Networking.pptx slide 8).\n\nJustification:\nSlides: 11. Networking.pptx slide 8\nStar: transcripts/dec3_final.txt: “one-dimensional parity checking”',
             'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, qualitative comparison discussion (priority star).'},
         '⭐ Parity and error correction: With even parity on every row and column, one data bit flips. What identifies its position?': {
@@ -322,7 +326,8 @@ questions = {
             'explanation': "Slide 10 describes checksums and CRCs as added checks for data corruption; their check data adds overhead.\n\nJustification:\nSlides: 11. Networking.pptx slide 10\nStar: transcripts/dec3_final.txt: “CRC's checksums, two-dimensional parity checking and one-dimensional parity checking”",
             'source': '11. Networking.pptx slide 10; transcripts/dec3_final.txt, qualitative checksums/CRC discussion (priority star).'},
         '⭐ Parity and error correction: Which statement about a one-bit parity check is true?': {
-            'options': ['It adds one check bit to the protected data', 'It adds one check bit per data bit', 'It adds one check bit per byte of data', 'It adds a check row and a check column', 'It adds a checksum and a CRC'], 'answer': 'It adds one check bit to the protected data',
+            'choices': {'A': 'It adds one check bit to the protected data', 'B': 'It adds one check bit per data bit', 'C': 'It adds one check bit per byte of data', 'D': 'It adds a check row and a check column'},
+            'correct_answer': 'A',
             'explanation': 'One-dimensional parity adds a single bit to force an even or odd count (11. Networking.pptx slide 8).\n\nJustification:\nSlides: 11. Networking.pptx slide 8\nStar: transcripts/dec3_final.txt: “What is the overhead to my communication protocol by using those protocols?”',
             'source': '11. Networking.pptx slide 8; transcripts/dec3_final.txt, qualitative overhead discussion (priority star).'},
         '⭐ Parity and error correction: Which method is described as offering stronger error detection than a simple checksum?': {
