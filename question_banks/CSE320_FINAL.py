@@ -219,7 +219,7 @@ questions = {
             'explanation': 'Three 250-byte payloads fill a 750-byte window. The window limits unacknowledged data; if acknowledgment does not arrive, TCP retransmits outstanding data (11. Networking.pptx slides 38, 41).',
             'source': '11. Networking.pptx slides 38, 40–41.'},
         '⭐ Networking: A TCP sender starts with a congestion window of 8 units. Rounds 1, 2, and 4 have no loss; round 3 has a packet loss. Which window history is consistent with AIMD? Each sequence shows the starting window followed by its size after each round.': {
-            'choices': {'A': '8 → 9 → 10 → 9 → 10', 'B': '8 → 16 → 32 → 16 → 32', 'C': '8 → 9 → 10 → 5 → 6', 'D': '8 → 9 → 10 → 5 → 10', 'E': '8 → 7 → 6 → 3 → 2'},
+            'choices': {'A': '8 → 9 → 10 → 9 → 10', 'B': '8 → 16 → 32 → 16 → 32', 'C': '8 → 9 → 10 → 5 → 6', 'D': '8 → 9 → 10 → 5 → 10'},
             'correct_answer': 'C',
             'explanation': 'The successful rounds increase the window by one unit each. Loss halves it from 10 to 5, and the next successful round raises it to 6 (11. Networking.pptx slide 44).\n\nJustification:\nSlides: 11. Networking.pptx slides 44–46\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
             'source': '11. Networking.pptx slides 44–46; transcripts/dec3_final.txt, flow-control example (priority star).'},
