@@ -104,47 +104,47 @@ questions = {
             'answer': 'total and n',
             'explanation': "The global total and main’s n are accessible to both workers; each invocation has its own local instance (12.1 Thread Sync.pptx slides 4–7).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slides 4–7\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “what values are shared, what values aren't shared”",
             'source': '12.1 Thread Sync.pptx slides 4–7; planning-resources/topics/threads_topic.txt, transcript note on shared and nonshared variables (priority star).'},
-        '⭐ Threads: What final count or counts can occur after two workers each execute work once?\n```c\nvolatile int cnt = 0;\nvoid *work(void *p) { cnt++; return NULL; }\n/* main creates two workers and joins both */\n```': {
+        '⭐ Threads: What final count or counts can occur after two workers each execute work once?\n```c\nvolatile int cnt = 0;\nvoid *work(void *p) { cnt++; return NULL; }\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    printf("%d\\n", cnt);\n}\n```': {
             'answer': '1 or 2',
             'explanation': 'The read-modify-write operations can overlap and lose one increment, or run in sequence. volatile supplies no mutual exclusion (12.1 Thread Sync.pptx slides 9–14).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slides 9–14\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “identify some race conditions”',
             'source': '12.1 Thread Sync.pptx slides 9–14; planning-resources/topics/threads_topic.txt, transcript note on interleavings (priority star).'},
-        '⭐ Threads: A worker must update cnt without losing increments. Which code belongs around cnt++?\n```c\nsem_t mutex; /* initialized to 1 */\nvoid *work(void *p) {\n    /* insert code here */\n    return NULL;\n}\n```': {
+        '⭐ Threads: A worker must update cnt without losing increments. Which code belongs around cnt++?\n```c\nvolatile long cnt = 0;\nsem_t mutex;\nvoid *work(void *p) {\n    /* insert synchronization around this update */\n    cnt++;\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&mutex, 0, 1);\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    printf("%ld\\n", cnt);\n}\n```': {
             'answer': 'P(&mutex); cnt++; V(&mutex);',
             'explanation': 'The binary semaphore must be acquired before and released after the shared update (12.1 Thread Sync.pptx slide 20).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 20\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “I wrote code that really could use a semaphore, but I didn\'t put a semaphore in.”',
             'source': '12.1 Thread Sync.pptx slide 20; planning-resources/topics/threads_topic.txt, transcript note on omitted semaphore (priority star).'},
-        '⭐ Threads: With mutex initially 1 and cnt initially 0, what does this code allow for two workers?\n```c\nvoid *work(void *p) {\n    P(&mutex);\n    cnt++;\n    V(&mutex);\n    return NULL;\n}\n/* main creates two workers, joins both, then prints cnt */\n```': {
+        '⭐ Threads: With mutex initially 1 and cnt initially 0, what does this code allow for two workers?\n```c\nint cnt = 0;\nsem_t mutex;\nvoid *work(void *p) {\n    P(&mutex);\n    cnt++;\n    V(&mutex);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&mutex, 0, 1);\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    printf("%d\\n", cnt);\n}\n```': {
             'answer': '2',
             'explanation': "The mutex serializes both increments; joining both workers ensures both updates finish (12.1 Thread Sync.pptx slide 20).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slide 20\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “what's thread safe, what's not thread safe”",
             'source': '12.1 Thread Sync.pptx slide 20; planning-resources/topics/threads_topic.txt, transcript note on synchronization outcomes (priority star).'},
-        'Threads: If the buffer is empty, where can a consumer stop?\n```c\nint take(sbuf_t *s) {\n    P(&s->items);\n    P(&s->mutex);\n    int x = s->buf[(++s->front) % s->n];\n    V(&s->mutex);\n    V(&s->slots);\n    return x;\n}\n```': {
+        'Threads: If the buffer is empty, where can a consumer stop?\n```c\ntypedef struct {\n    int *buf, n, front, rear;\n    sem_t mutex, slots, items;\n} sbuf_t;\nint take(sbuf_t *s) {\n    P(&s->items);\n    P(&s->mutex);\n    int x = s->buf[(++s->front) % s->n];\n    V(&s->mutex);\n    V(&s->slots);\n    return x;\n}\nint main(void) {\n    int buf[2];\n    sbuf_t s = {.buf = buf, .n = 2, .front = 0, .rear = 0};\n    Sem_init(&s.mutex, 0, 1);\n    Sem_init(&s.slots, 0, 2);\n    Sem_init(&s.items, 0, 0);\n    return take(&s);\n}\n```': {
             'answer': 'P(&s->items)',
             'explanation': 'An empty buffer has items = 0, so the consumer waits at P(items) (12.1 Thread Sync.pptx slides 27, 29).',
             'source': '12.1 Thread Sync.pptx slides 27, 29.'},
-        'Threads: If a buffer of capacity 2 is full, where can a producer stop?\n```c\nvoid put(sbuf_t *s, int x) {\n    P(&s->slots);\n    P(&s->mutex);\n    s->buf[(++s->rear) % s->n] = x;\n    V(&s->mutex);\n    V(&s->items);\n}\n```': {
+        'Threads: If a buffer of capacity 2 is full, where can a producer stop?\n```c\ntypedef struct {\n    int *buf, n, front, rear;\n    sem_t mutex, slots, items;\n} sbuf_t;\nvoid put(sbuf_t *s, int x) {\n    P(&s->slots);\n    P(&s->mutex);\n    s->buf[(++s->rear) % s->n] = x;\n    V(&s->mutex);\n    V(&s->items);\n}\nint main(void) {\n    int buf[2] = {4, 7};\n    sbuf_t s = {.buf = buf, .n = 2, .front = 0, .rear = 0};\n    Sem_init(&s.mutex, 0, 1);\n    Sem_init(&s.slots, 0, 0);\n    Sem_init(&s.items, 0, 2);\n    put(&s, 9);\n}\n```': {
             'answer': 'P(&s->slots)',
             'explanation': 'A full buffer has slots = 0, so insertion waits for an available slot (12.1 Thread Sync.pptx slides 27–28).',
             'source': '12.1 Thread Sync.pptx slides 27–28.'},
-        'Threads: Two workers run this code with id 0 and 1. Which state can deadlock?\n```c\nP(&lock[id]);\nP(&lock[1 - id]);\ncnt++;\nV(&lock[1 - id]);\nV(&lock[id]);\n```': {
+        'Threads: Two workers run this code with id 0 and 1. Which state can deadlock?\n```c\nsem_t lock[2];\nint cnt = 0;\nvoid *work(void *p) {\n    long id = (long)p;\n    P(&lock[id]);\n    P(&lock[1 - id]);\n    cnt++;\n    V(&lock[1 - id]);\n    V(&lock[id]);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&lock[0], 0, 1);\n    Sem_init(&lock[1], 0, 1);\n    pthread_create(&a, NULL, work, (void *)0);\n    pthread_create(&b, NULL, work, (void *)1);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'Each worker holds its first lock',
             'explanation': 'Worker 0 can hold lock[0] while worker 1 holds lock[1]; each then waits for the other lock (12.1 Thread Sync.pptx slide 52).',
             'source': '12.1 Thread Sync.pptx slide 52.'},
-        'Threads: Which acquisition order removes the circular wait in this code?\n```c\n/* workers have id 0 and 1 */\nP(&lock[id]);\nP(&lock[1 - id]);\ncnt++;\nV(&lock[1 - id]);\nV(&lock[id]);\n```': {
+        'Threads: Which acquisition order removes the circular wait in this code?\n```c\nsem_t lock[2];\nint cnt = 0;\nvoid *work(void *p) {\n    long id = (long)p;\n    P(&lock[id]);\n    P(&lock[1 - id]);\n    cnt++;\n    V(&lock[1 - id]);\n    V(&lock[id]);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&lock[0], 0, 1);\n    Sem_init(&lock[1], 0, 1);\n    pthread_create(&a, NULL, work, (void *)0);\n    pthread_create(&b, NULL, work, (void *)1);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'Both acquire lock[0], then lock[1]',
             'explanation': 'A common lock order prevents the opposite-order circular wait (12.1 Thread Sync.pptx slide 54).',
             'source': '12.1 Thread Sync.pptx slide 54.'},
-        'Threads: Why is this function unsafe when two workers call it, and how could each worker keep separate state?\n```c\nstatic int next = 1;\nint next_value(void) {\n    next = next * 3 + 1;\n    return next;\n}\n```': {
+        'Threads: Why is this function unsafe when two workers call it, and how could each worker keep separate state?\n```c\nstatic int next = 1;\nint next_value(void) {\n    next = next * 3 + 1;\n    return next;\n}\nvoid *work(void *p) {\n    int value = next_value();\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'Both update shared static state; pass each worker a distinct state object to a function that updates that object.',
             'explanation': 'The static next can race across calls. Passing a separate state object per worker removes that shared update, as in the rand_r example (12.1 Thread Sync.pptx slides 40–41). The multiplier is shortened from the slide example.',
             'source': '12.1 Thread Sync.pptx slides 40–41.'},
-        'Threads: How many times is init_count called when two workers execute serve?\n```c\nstatic int byte_cnt;\nstatic pthread_once_t once = PTHREAD_ONCE_INIT;\nvoid init_count(void) { byte_cnt = 0; }\nvoid serve(void) {\n    pthread_once(&once, init_count);\n    /* use byte_cnt */\n}\n```': {
+        'Threads: How many times is init_count called when two workers execute serve?\n```c\nstatic int byte_cnt;\nstatic pthread_once_t once = PTHREAD_ONCE_INIT;\nvoid init_count(void) { byte_cnt = 0; }\nvoid serve(void) {\n    pthread_once(&once, init_count);\n    /* use byte_cnt */\n}\nvoid *work(void *p) { serve(); return NULL; }\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'Once',
             'explanation': 'pthread_once calls the initializer once across workers (12.1 Thread Sync.pptx slides 36–37).',
             'source': '12.1 Thread Sync.pptx slides 36–37.'},
-        'Threads: After the worker is detached, what does main need to do to reclaim its thread resources?\n```c\nvoid *worker(void *p) {\n    pthread_detach(pthread_self());\n    return NULL;\n}\n```': {
+        'Threads: After the worker is detached, what does main need to do to reclaim its thread resources?\n```c\nvoid *worker(void *p) {\n    pthread_detach(pthread_self());\n    return NULL;\n}\nint main(void) {\n    pthread_t t;\n    pthread_create(&t, NULL, worker, NULL);\n    pthread_exit(NULL);\n}\n```': {
             'answer': 'Nothing; it is detached',
             'explanation': 'A detached thread releases its resources when it terminates (12. Threads.pptx slides 26, 28).',
             'source': '12. Threads.pptx slides 26, 28.'},
-        'Threads: A writer holds w. Which reader action can block until that writer finishes?\n```c\nP(&mutex);\nreadcnt++;\nif (readcnt == 1) P(&w);\nV(&mutex);\n/* read shared data */\n```': {
+        'Threads: A writer holds w. Which reader action can block until that writer finishes?\n```c\nint readcnt = 0;\nsem_t mutex, w;\nvoid *reader(void *p) {\n    P(&mutex);\n    readcnt++;\n    if (readcnt == 1) P(&w);\n    V(&mutex);\n    /* read shared data */\n    P(&mutex);\n    readcnt--;\n    if (readcnt == 0) V(&w);\n    V(&mutex);\n    return NULL;\n}\nvoid *writer(void *p) {\n    P(&w);\n    /* write shared data */\n    V(&w);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&mutex, 0, 1);\n    Sem_init(&w, 0, 1);\n    pthread_create(&a, NULL, writer, NULL);\n    pthread_create(&b, NULL, reader, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'The first reader waits at P(&w)',
             'explanation': 'The first reader takes w to exclude writers; it waits there while a writer holds w (12.1 Thread Sync.pptx slide 32).',
             'source': '12.1 Thread Sync.pptx slide 32.'},
@@ -156,27 +156,27 @@ questions = {
             'answer': 'pthread_exit ends main’s thread while the worker continues',
             'explanation': 'The slide’s sharing example ends the initial thread with Pthread_exit so created threads can finish (12.1 Thread Sync.pptx slide 4).',
             'source': '12.1 Thread Sync.pptx slide 4.'},
-        '⭐ Threads: What can go wrong with the argument passed to the first worker?\n```c\nvoid *worker(void *p) {\n    int fd = *(int *)p;\n    echo(fd);\n    return NULL;\n}\nint main(void) {\n    int connfd; pthread_t t;\n    for (;;) {\n        connfd = Accept(listenfd, NULL, NULL);\n        pthread_create(&t, NULL, worker, &connfd);\n    }\n}\n```': {
+        '⭐ Threads: What can go wrong with the argument passed to the first worker?\n```c\nint listenfd;\nvoid *worker(void *p) {\n    int fd = *(int *)p;\n    echo(fd);\n    return NULL;\n}\nint main(void) {\n    int connfd;\n    pthread_t t;\n    listenfd = Open_listenfd("8080");\n    for (;;) {\n        connfd = Accept(listenfd, NULL, NULL);\n        pthread_create(&t, NULL, worker, &connfd);\n    }\n}\n```': {
             'answer': 'It can read a later connection descriptor',
             'explanation': "Main reuses the same connfd object; a worker may dereference its address after main overwrites it (12. Threads.pptx slides 27–30).\n\nJustification:\nSlides: 12. Threads.pptx slides 27–30\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “which of them is safe and which of them isn't safe”",
             'source': '12. Threads.pptx slides 27–30; planning-resources/topics/threads_topic.txt, transcript notes on argument passing and socket ownership (priority star).'},
-        '⭐ Threads: Which variable has one instance shared by both worker calls?\n```c\nvoid *work(void *p) {\n    static int calls = 0;\n    int local = 0;\n    calls++; local++;\n    return NULL;\n}\n/* main creates two workers that run work */\n```': {
+        '⭐ Threads: Which variable has one instance shared by both worker calls?\n```c\nvoid *work(void *p) {\n    static int calls = 0;\n    int local = 0;\n    calls++;\n    local++;\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'calls',
             'explanation': "The static local has one shared instance, while each invocation has its own automatic local (12.1 Thread Sync.pptx slides 4–7).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slides 4–7\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “what values are shared, what values aren't shared”",
             'source': '12.1 Thread Sync.pptx slides 4–7; planning-resources/topics/threads_topic.txt, transcript note on static shared state (priority star).'},
-        'Threads: Why must the copy occur while mutex is held?\n```c\nchar *safe_time(const time_t *t, char *out) {\n    P(&mutex);\n    char *p = ctime(t);\n    strcpy(out, p);\n    V(&mutex);\n    return out;\n}\n```': {
+        'Threads: Why must the copy occur while mutex is held?\n```c\nsem_t mutex;\nchar *safe_time(const time_t *t, char *out) {\n    P(&mutex);\n    char *p = ctime(t);\n    strcpy(out, p);\n    V(&mutex);\n    return out;\n}\nvoid *work(void *p) {\n    time_t now = 0;\n    char out[32];\n    safe_time(&now, out);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b;\n    Sem_init(&mutex, 0, 1);\n    pthread_create(&a, NULL, work, NULL);\n    pthread_create(&b, NULL, work, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n}\n```': {
             'answer': 'ctime uses shared result storage',
             'explanation': 'The lock keeps another call from replacing ctime’s shared result before it is copied into caller storage (12.1 Thread Sync.pptx slide 42).',
             'source': '12.1 Thread Sync.pptx slide 42.'},
-        'Threads: After one insertion into this initially empty buffer of capacity 2, what are slots and items?\n```c\nP(&s->slots);\nP(&s->mutex);\ns->buf[(++s->rear) % s->n] = 9;\nV(&s->mutex);\nV(&s->items);\n```': {
+        'Threads: After one insertion into this initially empty buffer of capacity 2, what are slots and items?\n```c\ntypedef struct {\n    int *buf, n, front, rear;\n    sem_t mutex, slots, items;\n} sbuf_t;\nint main(void) {\n    int buf[2];\n    sbuf_t s = {.buf = buf, .n = 2, .front = 0, .rear = 0};\n    Sem_init(&s.mutex, 0, 1);\n    Sem_init(&s.slots, 0, 2);\n    Sem_init(&s.items, 0, 0);\n    P(&s.slots);\n    P(&s.mutex);\n    s.buf[(++s.rear) % s.n] = 9;\n    V(&s.mutex);\n    V(&s.items);\n}\n```': {
             'answer': 'slots = 1, items = 1',
             'explanation': 'Insertion consumes one available slot and announces one available item (12.1 Thread Sync.pptx slides 27–28).',
             'source': '12.1 Thread Sync.pptx slides 27–28.'},
-        'Threads: Two readers are active, so readcnt is 2, and a writer is waiting on w. After each reader runs this exit code, when can the writer proceed, and why?\n```c\nP(&mutex);\nreadcnt--;\nif (readcnt == 0) V(&w);\nV(&mutex);\n```': {
+        'Threads: Two readers are active, so readcnt is 2, and a writer is waiting on w. After each reader runs this exit code, when can the writer proceed, and why?\n```c\nint readcnt = 2;\nsem_t mutex, w;\nvoid *reader_exit(void *p) {\n    P(&mutex);\n    readcnt--;\n    if (readcnt == 0) V(&w);\n    V(&mutex);\n    return NULL;\n}\nvoid *writer(void *p) {\n    P(&w);\n    /* write shared data */\n    V(&w);\n    return NULL;\n}\nint main(void) {\n    pthread_t a, b, c;\n    Sem_init(&mutex, 0, 1);\n    Sem_init(&w, 0, 0); /* two readers already hold w */\n    pthread_create(&a, NULL, writer, NULL);\n    pthread_create(&b, NULL, reader_exit, NULL);\n    pthread_create(&c, NULL, reader_exit, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    pthread_join(c, NULL);\n}\n```': {
             'answer': 'After the second reader exits',
             'explanation': 'The first reader leaves readcnt at 1 and does not release w. The second brings readcnt to 0 and calls V(&w), allowing the waiting writer to proceed (12.1 Thread Sync.pptx slide 32).',
             'source': '12.1 Thread Sync.pptx slide 32.'},
-        '⭐ Threads: Give one possible printout. Each putchar call prints one character.\n```c\nvoid *a(void *p) { putchar(\'A\'); putchar(\'B\'); return NULL; }\nvoid *b(void *p) { putchar(\'1\'); putchar(\'2\'); return NULL; }\n/* main creates both workers and joins both */\n```': {
+        "⭐ Threads: Give one possible printout. Each putchar call prints one character.\n```c\nvoid *a(void *p) {\n    putchar('A');\n    putchar('B');\n    return NULL;\n}\nvoid *b(void *p) {\n    putchar('1');\n    putchar('2');\n    return NULL;\n}\nint main(void) {\n    pthread_t x, y;\n    pthread_create(&x, NULL, a, NULL);\n    pthread_create(&y, NULL, b, NULL);\n    pthread_join(x, NULL);\n    pthread_join(y, NULL);\n}\n```": {
             'answer': 'A1B2',
             'explanation': 'A precedes B within one worker and 1 precedes 2 within the other. A1B2 preserves both orders (12.1 Thread Sync.pptx slides 9–14).\n\nJustification:\nSlides: 12.1 Thread Sync.pptx slides 9–14\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “ask you about print statements.”',
             'source': '12.1 Thread Sync.pptx slides 9–14; planning-resources/topics/threads_topic.txt, transcript note on possible output under interleavings (priority star).'},
@@ -202,50 +202,43 @@ questions = {
             'answer': 'Encapsulation',
             'explanation': 'Slide 12 defines this layering of headers as encapsulation.\n\nJustification:\nSlides: 11. Networking.pptx slide 12\nStar: transcripts/dec3_final.txt: “what is NAT, proxies, encapsulation, TCP, UDP, HTTP, high level”',
             'source': '11. Networking.pptx slide 12; transcripts/dec3_final.txt, closing networking discussion (priority star).'},
-        '⭐ Networking: Which transport protocol supplies reliable, in-order delivery using sequence numbers and acknowledgments?': {
-            'answer': 'TCP',
-            'explanation': 'TCP provides reliable ordered delivery with sequence numbers and ACKs (slide 36).\n\nJustification:\nSlides: 11. Networking.pptx slide 36\nStar: transcripts/dec3_final.txt: “understanding why you might pick one of the protocols over the other.”',
-            'source': '11. Networking.pptx slide 36; transcripts/dec3_final.txt, TCP/UDP discussion (priority star).'},
-        '⭐ Networking: An application favors timely live audio over retransmitting every lost packet. Which transport protocol fits, and what does it give up compared with TCP?': {
-            'answer': 'UDP; it does not provide TCP’s reliable, in-order delivery.',
-            'explanation': 'UDP suits speed-sensitive uses such as VoIP and live streams (slide 49), while TCP supplies reliable, in-order delivery (slide 36).\n\nJustification:\nSlides: 11. Networking.pptx slides 36, 49\nStar: transcripts/dec3_final.txt: “understanding why you might pick one of the protocols over the other.”',
+        '⭐ Networking: A receiving application reads bytes in the sender’s original order despite a lost network segment. Which transport provides this, and how does it achieve that result?': {
+            'answer': 'TCP. It uses sequence numbers for in-order delivery and acknowledgments to detect missing data and retransmit it.',
+            'explanation': 'TCP provides in-order transfer with sequence numbers and acknowledgments; missing data can be retransmitted (11. Networking.pptx slides 36, 38).',
+            'source': '11. Networking.pptx slides 36, 38; transcripts/dec3_final.txt, TCP/UDP difference discussion (priority star).'},
+        '⭐ Networking: A service sends a sequence of self-contained readings. If one reading is lost, later readings are still useful. Which transport should it use, and what is the tradeoff?': {
+            'answer': 'UDP. Later readings can be used without recovering the lost one, but delivery and ordering are not guaranteed.',
+            'explanation': 'UDP is the simpler transport when timely delivery matters more than TCP’s reliable, ordered transfer (11. Networking.pptx slides 36, 49).\n\nJustification:\nSlides: 11. Networking.pptx slides 36, 49\nStar: transcripts/dec3_final.txt: “understanding why you might pick one of the protocols over the other.”',
             'source': '11. Networking.pptx slides 36, 49; transcripts/dec3_final.txt, TCP/UDP selection discussion (priority star).'},
-        'Networking: What does the TCP three-way handshake establish?': {
-            'answer': 'A TCP communication session',
-            'explanation': 'TCP initiates a communication session with the handshake (slide 39).',
-            'source': '11. Networking.pptx slides 39, 59.'},
-        'Networking: A TCP segment remains unacknowledged when its retransmission timer expires. What does TCP do to provide reliable delivery?': {
-            'answer': 'Retransmit the segment',
-            'explanation': 'The sender retransmits an unacknowledged segment (slide 38).',
-            'source': '11. Networking.pptx slide 38.'},
-        '⭐ Networking: A TCP congestion window starts at 10 units. One loss-free round adds 2 units, then a loss halves it. What is the resulting window?': {
-            'answer': '6 units',
-            'explanation': 'Additive increase yields 12; multiplicative decrease halves 12 to 6 (11. Networking.pptx slide 44).\n\nJustification:\nSlides: 11. Networking.pptx slides 44–46\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
+        '⭐ Networking: What are the three steps of the TCP handshake?': {
+            'answer': 'The client sends SYN, the server replies SYN-ACK, and the client sends ACK.',
+            'explanation': 'The TCP connection begins with a three-way exchange of SYN, SYN-ACK, and ACK (11. Networking.pptx slides 39, 59).',
+            'source': '11. Networking.pptx slides 39, 59; planning-resources/topics/networking_topic.txt, transcript note on the basic TCP handshake (priority star).'},
+        'Networking: A TCP sender has a payload size of 250 bytes and more data queued. It sends 750 bytes with no acknowledgment before stopping. What made it stop, and what will it do if it continues to get no acknowledgment?': {
+            'answer': 'Its 750-byte sending window is full. If no acknowledgment arrives before the retransmission timeout, it resends unacknowledged data.',
+            'explanation': 'Three 250-byte payloads fill a 750-byte window. The window limits unacknowledged data; if acknowledgment does not arrive, TCP retransmits outstanding data (11. Networking.pptx slides 38, 41).',
+            'source': '11. Networking.pptx slides 38, 40–41.'},
+        '⭐ Networking: A TCP sender starts with a congestion window of 8 units. Rounds 1, 2, and 4 have no loss; round 3 has a packet loss. Which window history is consistent with AIMD? Each sequence shows the starting window followed by its size after each round.': {
+            'choices': {'A': '8 → 9 → 10 → 9 → 10', 'B': '8 → 16 → 32 → 16 → 32', 'C': '8 → 9 → 10 → 5 → 6', 'D': '8 → 9 → 10 → 5 → 10', 'E': '8 → 7 → 6 → 3 → 2'},
+            'correct_answer': 'C',
+            'explanation': 'The successful rounds increase the window by one unit each. Loss halves it from 10 to 5, and the next successful round raises it to 6 (11. Networking.pptx slide 44).\n\nJustification:\nSlides: 11. Networking.pptx slides 44–46\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
             'source': '11. Networking.pptx slides 44–46; transcripts/dec3_final.txt, flow-control example (priority star).'},
-        '⭐ Networking: A packet contains 1,024 payload bytes and eight 40-byte headers. How many bytes are transmitted?': {
-            'answer': '1,344',
-            'explanation': 'Header overhead is 8 × 40 = 320 bytes, giving 1,344 total (slides 47–48).\n\nJustification:\nSlides: 11. Networking.pptx slides 47–48\nStar: transcripts/dec3_final.txt: “a little bit of work on either flow control or protocol overhead”',
+        '⭐ Networking: A computer transfers a 1,536-byte file using TCP/IP. The maximum payload size is 256 bytes. TCP and IPv4 headers are 20 bytes each. How many bytes are sent?': {
+            'answer': '1,776 bytes.',
+            'explanation': 'The file requires 1,536 / 256 = 6 packets. Each has 40 bytes of TCP/IP headers, so 1,536 + 6 × 40 = 1,776 bytes (11. Networking.pptx slide 47).',
             'source': '11. Networking.pptx slides 47–48; transcripts/dec3_final.txt, protocol-overhead example (priority star).'},
-        '⭐ Networking: The receiver advertises a TCP window of zero. What mechanism conveys this limit, and what should the sender do?': {
-            'answer': 'The advertised receive window; pause data transmission.',
-            'explanation': 'The receive-window field communicates the receiver’s flow-control limit; zero asks the sender to stop (11. Networking.pptx slide 42).\n\nJustification:\nSlides: 11. Networking.pptx slide 42\nStar: transcripts/dec3_final.txt: “a little bit of work on either flow control or protocol overhead”',
-            'source': '11. Networking.pptx slide 42; transcripts/dec3_final.txt, flow-control discussion (priority star).'},
-        '⭐ Networking: A server needs to associate its socket with a local address. Which call does that?': {
-            'answer': 'bind',
-            'explanation': 'bind associates the server socket address with its descriptor (slide 60).\n\nJustification:\nSlides: 11. Networking.pptx slide 60\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slide 60; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
-        '⭐ Networking: Which call converts a server socket into a socket for incoming connection requests?': {
-            'answer': 'listen',
-            'explanation': 'listen converts an active descriptor to a listening descriptor (slide 61).\n\nJustification:\nSlides: 11. Networking.pptx slide 61\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slide 61; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
-        '⭐ Networking: A server wants a new connected descriptor for a waiting client. Which call returns it?': {
-            'answer': 'accept',
-            'explanation': 'accept waits for a request and returns a connected descriptor (slide 62).\n\nJustification:\nSlides: 11. Networking.pptx slides 62, 65\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slides 62, 65; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
-        '⭐ Networking: Which call does a client use to establish a connection to a server address?': {
-            'answer': 'connect',
-            'explanation': 'connect attempts a client connection to the supplied server address (slide 63).\n\nJustification:\nSlides: 11. Networking.pptx slide 63\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slide 63; planning-resources/topics/networking_topic.txt, transcript notes (priority star).'},
+        '⭐ Networking: A TCP sender has a congestion window of 200 bytes. If the receiver wants the sender to pause sending new data, what should it do?': {
+            'answer': 'Advertise a zero-byte receive window.',
+            'explanation': 'The receiver uses the TCP window field to tell the sender to stop sending new data while it cannot accept more (11. Networking.pptx slide 42).',
+            'source': '11. Networking.pptx slide 42; transcripts/dec3_final.txt, flow-control example (priority star).'},
+        '⭐ Networking: Explain what bind(), listen(), and accept() do in a TCP server. What does accept() return?': {
+            'answer': 'bind() associates a local address with a descriptor; listen() prepares it for incoming requests; accept() waits for a request and returns a separate connected descriptor.',
+            'explanation': 'The server assigns its local address with bind, changes the descriptor to a listening one with listen, and receives a connected descriptor from accept (11. Networking.pptx slides 60–62, 65).',
+            'source': '11. Networking.pptx slides 60–62, 65; planning-resources/topics/networking_topic.txt, transcript note on socket setup functions (priority star).'},
+        '⭐ Networking: A client has an endpoint descriptor and a server address. Which call initiates communication with that server?': {
+            'answer': 'connect()',
+            'explanation': 'The client calls connect with the server address; on success its descriptor is ready for I/O (11. Networking.pptx slide 63).',
+            'source': '11. Networking.pptx slide 63; planning-resources/topics/networking_topic.txt, transcript note on socket setup functions (priority star).'},
         '⭐ Networking: What high-level role does HTTP play?': {
             'answer': 'Application protocol for web traffic',
             'explanation': 'The course identifies HTTP as a web application service on TCP port 80 (slide 36); the transcript limits it to high-level recognition.\n\nJustification:\nSlides: 11. Networking.pptx slide 36\nStar: transcripts/dec3_final.txt: “what is NAT, proxies, encapsulation, TCP, UDP, HTTP, high level”',
@@ -258,25 +251,25 @@ questions = {
             'answer': 'ARP',
             'explanation': 'ARP maps IP addresses to MAC addresses (11. Networking.pptx slide 7).',
             'source': '11. Networking.pptx slide 7.'},
-        '⭐ Networking: A client program needs a new endpoint descriptor before connecting. Which socket call creates it?': {
-            'answer': 'socket',
-            'explanation': 'socket creates the descriptor; connect then uses it to contact a server (11. Networking.pptx slides 58, 63).\n\nJustification:\nSlides: 11. Networking.pptx slides 58, 63\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slides 58, 63; planning-resources/topics/networking_topic.txt, transcript note on socket functions (priority star).'},
-        '⭐ Networking: A server has accepted one client. Which descriptor can it keep using to accept other clients?': {
-            'answer': 'The listening descriptor',
-            'explanation': 'The listening descriptor remains for connection requests; accept creates a separate connected descriptor for each client (11. Networking.pptx slide 65).\n\nJustification:\nSlides: 11. Networking.pptx slides 62, 65\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “listen, accept, connect, and socket”',
-            'source': '11. Networking.pptx slides 62, 65; planning-resources/topics/networking_topic.txt, transcript note on listening and connected sockets (priority star).'},
-        '⭐ Networking: A TCP sender sees packet loss on the path. Which window change follows the lecture’s congestion-control rule?': {
-            'answer': 'Reduce it by a substantial fraction',
-            'explanation': 'AIMD applies multiplicative decrease after loss, while loss-free rounds use additive increase (11. Networking.pptx slide 44).\n\nJustification:\nSlides: 11. Networking.pptx slide 44\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
+        '⭐ Networking: A program needs an endpoint descriptor from the kernel before using the network. Which call obtains it?': {
+            'answer': 'socket()',
+            'explanation': 'Clients and servers use socket to create a socket descriptor (11. Networking.pptx slide 58).',
+            'source': '11. Networking.pptx slide 58; planning-resources/topics/networking_topic.txt, transcript note on socket setup functions (priority star).'},
+        '⭐ Networking: After a server obtains a second descriptor for one peer, which descriptor does it use for the next peer’s request?': {
+            'answer': 'The original listening descriptor.',
+            'explanation': 'The original descriptor remains for incoming requests; the new connected descriptor serves that peer (11. Networking.pptx slide 65).',
+            'source': '11. Networking.pptx slide 65; planning-resources/topics/networking_topic.txt, transcript note on listening and connected descriptors (priority star).'},
+        '⭐ Networking: What is AIMD?': {
+            'answer': 'Additive increase, multiplicative decrease: increase the congestion window by a fixed amount after a loss-free round, and reduce it by a fraction after loss.',
+            'explanation': 'Slide 44 names AIMD and describes its fixed increase and fractional decrease.\n\nJustification:\nSlides: 11. Networking.pptx slide 44\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
             'source': '11. Networking.pptx slide 44; planning-resources/topics/networking_topic.txt, transcript note on AIMD (priority star).'},
-        '⭐ Networking: A packet has 600 bytes of payload and 100 bytes of headers. What fraction of transmitted bytes is protocol overhead?': {
-            'answer': '1/7',
-            'explanation': 'Headers account for 100 of 700 transmitted bytes, so overhead is 1/7 (11. Networking.pptx slides 47–48).\n\nJustification:\nSlides: 11. Networking.pptx slides 47–48\nStar: transcripts/dec3_final.txt: “a little bit of work on either flow control or protocol overhead”',
-            'source': '11. Networking.pptx slides 47–48; transcripts/dec3_final.txt, protocol-overhead discussion (priority star).'},
-        'Networking: Which address type can be reused on separate private networks because it is not directly reachable over the public Internet?': {
-            'answer': 'Private IP address',
-            'explanation': 'Slide 25 says separate organizations can reuse private ranges because those addresses are not accessible over the Internet.',
+        '⭐ Networking: A TCP sender loses a packet. What does it do next to prevent flooding the receiver?': {
+            'answer': 'It halves its congestion window.',
+            'explanation': 'In the lecture’s AIMD example, loss causes multiplicative decrease, such as halving the congestion window (11. Networking.pptx slide 44).\n\nJustification:\nSlides: 11. Networking.pptx slide 44\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “the additive increase, multiplicative decrease.”',
+            'source': '11. Networking.pptx slide 44; planning-resources/topics/networking_topic.txt, transcript note on AIMD (priority star).'},
+        'Networking: Two organizations both assign 192.168.1.10 to a laptop. Why can both use that address?': {
+            'answer': 'It is a private address used within each local network, so it need not be unique across the public Internet.',
+            'explanation': 'Private addresses are not publicly reachable and can be reused by separate organizations (11. Networking.pptx slide 25).',
             'source': '11. Networking.pptx slide 25.'},
         'Networking: How many bits are in an IPv4 address, and how many distinct addresses can those bits represent?': {
             'answer': '32 bits and 2^32, or 4,294,967,296, distinct addresses.',
@@ -290,14 +283,66 @@ questions = {
             'answer': 'The first router uses dual stack: it supports both IPv4 and IPv6. The second uses tunneling: it wraps the IPv6 packet in an IPv4 packet for passage across the IPv4 network, then removes the outer packet at the far end.',
             'explanation': 'Dual stack lets a router communicate using either IP version. Tunneling carries traffic for one version through a network using the other (11. Networking.pptx slide 33).',
             'source': '11. Networking.pptx slide 33; transcripts/files - networking 27 mins (transcribed on 09-Dec-2026 21-51-11).txt, IPv4/IPv6 tunneling explanation.'},
-        '⭐ Networking: A network trace shows six labeled events. Identify the protocol or identifier in each event and give one clue that distinguishes it. A: A new laptop requests network configuration and receives an address. B: A packet destination has four decimal fields separated by dots. C: A second packet destination is written as colon-separated hexadecimal groups. D: A frame identifies the sender on the local link. E: A transfer uses acknowledgments and retransmission to preserve ordered delivery. F: A live voice stream sends packets without waiting to recover every loss.': {
-            'answer': 'A: DHCP; B: IPv4; C: IPv6; D: MAC address; E: TCP; F: UDP.',
-            'explanation': 'DHCP assigns addresses automatically. IPv4 uses dotted-decimal addresses, while IPv6 uses colon-separated hexadecimal addresses. MAC addresses identify endpoints on a local link. TCP provides ordered, reliable delivery; UDP permits delivery without that guarantee, which can suit time-sensitive streams.\n\nJustification:\nSlides: 11. Networking.pptx slides 7, 14–15, 32–34, 36, 49\nStar: transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt: “I\'m gonna describe a protocol or a problem or a solution, and you\'re gonna need to know is that IPv4, IPv6, TCP, UDP, MAC, DHCP, that kind of stuff.”',
-            'source': '11. Networking.pptx slides 7, 14–15, 32–34, 36, 49; transcripts/final exam breakdown and unrelated lecture (transcribed on 09-Dec-2026 22-59-50).txt, named protocol-identification exam guidance (priority star).'},
-        'Networking: A program uses getaddrinfo with a host name. What high-level task does that call perform?': {
-            'answer': 'Look up address information for the host',
-            'explanation': 'Slide 67 identifies getaddrinfo as a DNS lookup that returns address information; no DNS internals are required.',
-            'source': '11. Networking.pptx slide 67; planning-resources/topics/networking_topic.txt, transcript note limiting DNS to high-level recognition.'},
+        '⭐ Networking: What does DHCP do?': {
+            'answer': 'It automatically assigns a host an IP address.',
+            'explanation': 'DHCP supplies an IP address automatically (11. Networking.pptx slide 15).',
+            'source': '11. Networking.pptx slide 15; planning-resources/topics/networking_topic.txt, transcript note naming DHCP (priority star).'},
+        '⭐ Networking: What is a MAC address used for?': {
+            'answer': 'It identifies the source or destination of data on a local link.',
+            'explanation': 'Slide 7 identifies MAC addresses as data-link source and destination identifiers.',
+            'source': '11. Networking.pptx slide 7; planning-resources/topics/networking_topic.txt, transcript note naming MAC (priority star).'},
+        '⭐ Networking: What does NAT do?': {
+            'answer': 'It translates packet addresses between a private network and a public network.',
+            'explanation': 'The lecture shows a gateway replacing a local source address for an outgoing request and routing the response back (11. Networking.pptx slides 26–28).',
+            'source': '11. Networking.pptx slides 26–28; transcripts/dec3_final.txt, NAT recognition discussion (priority star).'},
+        '⭐ Networking: What does a proxy do?': {
+            'answer': 'It acts as an intermediary between a client and an origin server.',
+            'explanation': 'The proxy acts like a server to the client and a client to the origin server (11. Networking.pptx slide 30).',
+            'source': '11. Networking.pptx slide 30; transcripts/dec3_final.txt, proxy recognition discussion (priority star).'},
+        '⭐ Networking: What is encapsulation?': {
+            'answer': 'Each network layer adds its header around the data from the layer above.',
+            'explanation': 'A layer treats the upper layer, including its headers, as payload and adds its own header (11. Networking.pptx slide 12).',
+            'source': '11. Networking.pptx slide 12; transcripts/dec3_final.txt, encapsulation recognition discussion (priority star).'},
+        '⭐ Networking: What does TCP provide?': {
+            'answer': 'Reliable, in-order delivery of data between programs.',
+            'explanation': 'TCP uses sequence numbers and acknowledgments for reliable ordered transfer (11. Networking.pptx slide 36).',
+            'source': '11. Networking.pptx slide 36; transcripts/dec3_final.txt, TCP/UDP difference discussion (priority star).'},
+        '⭐ Networking: What does UDP provide?': {
+            'answer': 'A simpler transport that can deliver data without TCP’s reliability and ordering guarantees.',
+            'explanation': 'Slide 49 presents UDP for cases where speed matters more than TCP’s assurances.',
+            'source': '11. Networking.pptx slides 36, 49; transcripts/dec3_final.txt, TCP/UDP difference discussion (priority star).'},
+        '⭐ Networking: What does IP do?': {
+            'answer': 'It carries data from one computer to another using IP addresses.',
+            'explanation': 'Slide 15 describes IP as the protocol for moving data between computers.',
+            'source': '11. Networking.pptx slide 15; planning-resources/topics/networking_topic.txt, transcript note naming IPv4 and IPv6 (priority star).'},
+        'Networking: What does ARP do?': {
+            'answer': 'It maps between IP and MAC addresses on a local network.',
+            'explanation': 'Slide 7 describes ARP as mapping MAC and IP addresses.',
+            'source': '11. Networking.pptx slide 7.'},
+        '⭐ Networking: What does socket() do?': {
+            'answer': 'It creates a socket descriptor for a client or server.',
+            'explanation': 'Both clients and servers call socket to obtain a descriptor (11. Networking.pptx slide 58).',
+            'source': '11. Networking.pptx slide 58; planning-resources/topics/networking_topic.txt, transcript note on socket functions (priority star).'},
+        '⭐ Networking: What does connect() do?': {
+            'answer': 'It attempts to establish a client connection to a server address.',
+            'explanation': 'On success, the client descriptor is ready for reading and writing (11. Networking.pptx slide 63).',
+            'source': '11. Networking.pptx slide 63; planning-resources/topics/networking_topic.txt, transcript note on socket functions (priority star).'},
+        '⭐ Networking: What is a listening descriptor used for?': {
+            'answer': 'It receives incoming client requests so the server can accept new clients.',
+            'explanation': 'The listening descriptor remains the endpoint for client requests, while each accepted client gets a separate descriptor (11. Networking.pptx slide 65).',
+            'source': '11. Networking.pptx slide 65; planning-resources/topics/networking_topic.txt, transcript note on listening and connected sockets (priority star).'},
+        'Networking: What is a private IP address?': {
+            'answer': 'An address usable within a local network that is not directly reachable over the public Internet.',
+            'explanation': 'Slide 25 describes private addresses as local and reusable across organizations.',
+            'source': '11. Networking.pptx slide 25.'},
+        'Networking: What is dual stack?': {
+            'answer': 'A router or host supporting both IPv4 and IPv6 communication.',
+            'explanation': 'Slide 33 describes dual-stack routers as supporting both protocols during the transition.',
+            'source': '11. Networking.pptx slide 33.'},
+        'Networking: What is tunneling?': {
+            'answer': 'Wrapping one protocol’s packet inside another protocol’s packet so it can cross a network using the outer protocol.',
+            'explanation': 'The lecture shows IPv6 traffic carried across an IPv4 network by encapsulating it (11. Networking.pptx slides 28, 33).',
+            'source': '11. Networking.pptx slides 28, 33.'},
     },
     "Parity and error correction": {
         '⭐ Parity and error correction: Does 11010101 pass an even-parity check?': {
